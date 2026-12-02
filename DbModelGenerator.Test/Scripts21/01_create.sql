@@ -1,0 +1,24 @@
+CREATE TABLE table1
+(
+    id   SERIAL    NOT NULL,
+    test TIMESTAMP NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE INDEX test_idx ON table1 (test);
+
+DROP INDEX IF EXISTS test_idx;
+
+DROP SEQUENCE IF EXISTS table1_id_seq;
+
+ALTER SEQUENCE IF EXISTS table1_id_seq RESTART WITH 1;
+
+CREATE OR REPLACE FUNCTION touch() RETURNS TRIGGER AS
+$$
+BEGIN
+    NEW.test = now();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+ALTER TABLE table1 ADD COLUMN name VARCHAR(50);

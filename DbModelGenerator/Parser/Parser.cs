@@ -289,17 +289,27 @@ public static class Parser
         from separator2 in Parse.WhiteSpace.Many()
         select c;
 
-    private static readonly Parser<string> CreateTableStart =
-        from action in Parse.IgnoreCase("CREATE")
-        from separator in Parse.WhiteSpace.Many()
-        from alternative in Parse.IgnoreCase("TABLE")
-        select "";
-    
+    private static readonly Parser<string> DdlTableStatementKeyword =
+        Parse.Regex(new Regex(@"(CREATE|ALTER|DROP)\s+TABLE\b", RegexOptions.IgnoreCase));
+
+    private static readonly Parser<string> DollarQuotedString =
+        from tag in Parse.Regex(new Regex(@"\$\w*\$"))
+        from body in Parse.AnyChar.Except(Parse.String(tag)).Many().Text()
+        from endTag in Parse.String(tag)
+        select body;
+
+    private static readonly Parser<string> QuotedString =
+        Parse.Regex(new Regex("'(?:[^']|'')*'"));
+
+    // Any statement that is not a table DDL (CREATE INDEX, DROP SEQUENCE, CREATE FUNCTION, ...).
+    // Quoted strings are consumed as a whole so that their ';' do not end the statement.
     private static readonly Parser<string> NonDdlTableStatement =
-        from action in CreateTableStart
-            .Or(Parse.IgnoreCase("DROP"))
-            .Or(Parse.IgnoreCase("ALTER")).Not()
-        from _ in Parse.AnyChar.Except(Parse.Char(';')).Many()
+        from notDdl in DdlTableStatementKeyword.Not()
+        from _ in Parse.Regex(new Regex("[^;'$]+"))
+            .Or(QuotedString)
+            .Or(DollarQuotedString)
+            .Or(Parse.Char('$').Once().Text())
+            .Many()
         select "";
 
     private static readonly Regex DdlTableStatementStart =
@@ -335,6 +345,10 @@ public static class Parser
             .Or<object>(DoBlock)
             .Or(NonDdlTableStatement)
             .DelimitedBy(Parse.Regex(new Regex(@"\s*;\s*")))
+        from trailing in Parse.WhiteSpace.Many()
+            .Then(_ => Parse.Char(';').Optional())
+            .Then(_ => Parse.WhiteSpace.Many())
+            .End()
         select statements
             .SelectMany(s => s switch
             {
