@@ -75,7 +75,8 @@ public sealed class ColumnsCollection
         if (InlinePrimaryKey.IsMatch(columnDefinition.Attributes))
         {
             AddConstraint(new ConstraintDefinition(Option<string>.None(),
-                new PrimaryKeyConstraint([columnDefinition.Identifier])));
+                new PrimaryKeyConstraint(ImmutableSortedSet.Create(StringComparer.InvariantCultureIgnoreCase,
+                    columnDefinition.Identifier))));
         }
     }
 
