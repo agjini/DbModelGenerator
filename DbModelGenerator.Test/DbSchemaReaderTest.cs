@@ -543,4 +543,26 @@ public class DbSchemaReaderTest
         actual.Tables.ShouldDeepEqual(expected);
         ClassicAssert.IsEmpty(errors);
     }
+
+    [Test]
+    public void ShouldAddPrimaryKeyOfAddedColumn()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts26");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("name", "string", true, false, false),
+            new Column("id", "int", false, false, true)
+        ], ["id"]);
+        var table2 = new Table("table2", [
+            new Column("name", "string", true, false, false),
+            new Column("code", "string", false, false, false)
+        ], ["code"]);
+
+        ImmutableList<Table> expected = [table1, table2];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.IsEmpty(errors);
+    }
 }

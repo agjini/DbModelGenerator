@@ -14,25 +14,21 @@ public sealed class ColumnsCollection
     public ColumnsCollection(ImmutableList<ColumnDefinition> columnDefinitions,
         ImmutableList<ConstraintDefinition> constraintDefinitions)
     {
-        var constraints = constraintDefinitions.ToList();
+        Columns = [];
+        Constraints = [];
 
-        foreach (var column in columnDefinitions)
+        foreach (var columnDefinition in columnDefinitions)
         {
-            if (new Regex("PRIMARY KEY", RegexOptions.IgnoreCase).IsMatch(column.Attributes))
-            {
-                constraints.Add(new ConstraintDefinition(Option<string>.None(),
-                    new PrimaryKeyConstraint(
-                        new[] {column.Identifier}.ToImmutableSortedSet(StringComparer
-                            .InvariantCultureIgnoreCase))));
-            }
+            Add(columnDefinition);
         }
 
-        Columns = columnDefinitions
-            .Select(c => c.ToColumn())
-            .ToList();
-        Constraints = [];
-        constraints.ForEach(AddConstraint);
+        foreach (var constraintDefinition in constraintDefinitions)
+        {
+            AddConstraint(constraintDefinition);
+        }
     }
+
+    private static readonly Regex InlinePrimaryKey = new(@"PRIMARY\s+KEY", RegexOptions.IgnoreCase);
 
     public List<Column> Columns { get; }
 
@@ -75,6 +71,12 @@ public sealed class ColumnsCollection
     public void Add(ColumnDefinition columnDefinition)
     {
         Columns.Add(columnDefinition.ToColumn());
+
+        if (InlinePrimaryKey.IsMatch(columnDefinition.Attributes))
+        {
+            AddConstraint(new ConstraintDefinition(Option<string>.None(),
+                new PrimaryKeyConstraint([columnDefinition.Identifier])));
+        }
     }
 
     public ImmutableSortedSet<string> GetPrimaryKeys()
@@ -126,7 +128,8 @@ public sealed class ColumnsCollection
                 isNullable = false;
                 break;
             case AlterType a:
-                isAutoIncrementByType = a.Type.ToUpper().Equals("SERIAL") || a.Type.ToUpper().Equals("BIGSERIAL");
+                isAutoIncrementByType = a.Type.ToUpperInvariant().Equals("SERIAL") ||
+                                        a.Type.ToUpperInvariant().Equals("BIGSERIAL");
 
                 type = ColumnParser.ParseType(a.Type);
                 break;
@@ -139,7 +142,7 @@ public sealed class ColumnsCollection
 
     private int GetIndex(string column)
     {
-        return Columns.FindIndex(c => c.Name.ToUpper().Equals(column.ToUpper()));
+        return Columns.FindIndex(c => string.Equals(c.Name, column, StringComparison.OrdinalIgnoreCase));
     }
 
     public void DropConstraint(string table, string identifier)
