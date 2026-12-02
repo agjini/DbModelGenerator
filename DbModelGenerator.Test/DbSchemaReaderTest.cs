@@ -518,4 +518,29 @@ public class DbSchemaReaderTest
         actual.Tables.ShouldDeepEqual(expected);
         ClassicAssert.IsEmpty(errors);
     }
+
+    [Test]
+    public void ShouldSetPrimaryKeyColumnsNotNull()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts25");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var file = new Table("file", [
+            new Column("name", "string", false, false, false),
+            new Column("id", "Guid", false, false, false)
+        ], ["id"]);
+        var table1 = new Table("table1", [
+            new Column("id", "string", false, false, false),
+            new Column("name", "string", true, false, false)
+        ], ["id"]);
+        var table2 = new Table("table2", [
+            new Column("code", "string", false, false, false)
+        ], ["code"]);
+
+        ImmutableList<Table> expected = [file, table1, table2];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.IsEmpty(errors);
+    }
 }

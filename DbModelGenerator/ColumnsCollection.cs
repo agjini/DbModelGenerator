@@ -30,7 +30,8 @@ public sealed class ColumnsCollection
         Columns = columnDefinitions
             .Select(c => c.ToColumn())
             .ToList();
-        Constraints = constraints;
+        Constraints = [];
+        constraints.ForEach(AddConstraint);
     }
 
     public List<Column> Columns { get; }
@@ -175,5 +176,14 @@ public sealed class ColumnsCollection
     public void AddConstraint(ConstraintDefinition constraintDefinition)
     {
         Constraints.Add(constraintDefinition);
+
+        // As in PostgreSQL, the columns of a primary key are implicitly NOT NULL
+        if (constraintDefinition.ColumnConstraint is PrimaryKeyConstraint primaryKey)
+        {
+            foreach (var column in primaryKey.Columns)
+            {
+                Alter(column, AlterColumnAction.SetNotNull());
+            }
+        }
     }
 }

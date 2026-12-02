@@ -1,0 +1,22 @@
+CREATE TABLE table1
+(
+    id   VARCHAR(50),
+    name TEXT,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE table2
+(
+    code VARCHAR(50) PRIMARY KEY
+);
+
+CREATE TABLE file
+(
+    id   VARCHAR(50) NOT NULL PRIMARY KEY,
+    name TEXT        NOT NULL
+);
+
+ALTER TABLE file ADD COLUMN id_new UUID;
+ALTER TABLE file DROP COLUMN id;
+ALTER TABLE file RENAME COLUMN id_new TO id;
+ALTER TABLE file ADD PRIMARY KEY (id);
