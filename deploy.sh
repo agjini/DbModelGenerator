@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+: "${NUGET_AUTH_KEY:?NUGET_AUTH_KEY is not set (export it in your shell before running deploy.sh)}"
+
 rm -Rf DbModelGenerator/bin
 rm -Rf DbModelGenerator/obj
 
@@ -12,4 +14,4 @@ dotnet pack DbModelGenerator/DbModelGenerator.csproj -c Release
 # vi ~/.bashrc
 # export NUGET_AUTH_KEY=XXXXX
 
-dotnet nuget push DbModelGenerator/bin/Release/*.nupkg -k ${NUGET_AUTH_KEY} -s https://api.nuget.org/v3/index.json --skip-duplicate
+dotnet nuget push DbModelGenerator/bin/Release/*.nupkg -k "${NUGET_AUTH_KEY}" -s https://api.nuget.org/v3/index.json --skip-duplicate

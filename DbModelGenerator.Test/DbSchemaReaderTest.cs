@@ -425,4 +425,21 @@ public class DbSchemaReaderTest
         ImmutableList<Table> expected = [table1];
         actual.Tables.ShouldDeepEqual(expected);
     }
+    
+    [Test]
+    public void ShouldGenerateModelFromScripts20()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts20");
+
+        var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("code", "string", false, false, false),
+            new Column("test", "DateTime", false, false, false)
+        ], ["code"]);
+
+        ImmutableList<Table> expected = [table1];
+        actual.Tables.ShouldDeepEqual(expected);
+    }
 }

@@ -302,11 +302,45 @@ public static class Parser
         from _ in Parse.AnyChar.Except(Parse.Char(';')).Many()
         select "";
 
+    private static readonly Regex DdlTableStatementStart =
+        new(@"\b(CREATE|ALTER|DROP)\s+TABLE\b", RegexOptions.IgnoreCase);
+
+    // DDL statements found inside a DO block are applied unconditionally (IF/ELSE branches are not evaluated)
+    private static ImmutableList<DdlTableStatement> ParseDoBlockBody(string body) =>
+    [
+        .. DdlTableStatementStart.Matches(body)
+            .Cast<Match>()
+            .Select(m =>
+            {
+                var end = body.IndexOf(';', m.Index);
+                return body.Substring(m.Index, (end == -1 ? body.Length : end) - m.Index);
+            })
+            .Select(statement => DdlTableStatement.Token().End().Parse(statement))
+    ];
+
+    private static readonly Parser<ImmutableList<DdlTableStatement>> DoBlock =
+        from d in Parse.IgnoreCase("DO")
+        from separator in Parse.WhiteSpace.AtLeastOnce()
+        from tag in Parse.Regex(new Regex(@"\$\w*\$"))
+        from body in Parse.AnyChar.Except(Parse.String(tag)).Many().Text()
+        from endTag in Parse.String(tag)
+        from language in Parse.IgnoreCase("LANGUAGE").Token()
+            .Then(_ => Identifier.Token())
+            .Optional()
+        select ParseDoBlockBody(body);
+
     public static readonly Parser<ImmutableList<DdlTableStatement>> DdlTableStatements =
         from separator in Parse.WhiteSpace.Many()
         from statements in DdlTableStatement
-            .Or<object>(NonDdlTableStatement)
+            .Or<object>(DoBlock)
+            .Or(NonDdlTableStatement)
             .DelimitedBy(Parse.Regex(new Regex(@"\s*;\s*")))
-        select statements.OfType<DdlTableStatement>()
+        select statements
+            .SelectMany(s => s switch
+            {
+                DdlTableStatement statement => [statement],
+                ImmutableList<DdlTableStatement> doBlockStatements => doBlockStatements,
+                _ => ImmutableList<DdlTableStatement>.Empty
+            })
             .ToImmutableList();
 }

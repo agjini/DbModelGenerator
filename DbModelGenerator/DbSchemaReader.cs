@@ -23,7 +23,7 @@ public static class DbSchemaReader
 
         var parserExceptions = ImmutableList.CreateBuilder<SqlParserException>();
 
-        foreach (var inputSqlFile in allSqlFilesContent.OrderBy(f => f.Path))
+        foreach (var inputSqlFile in allSqlFilesContent.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase))
         {
             var content = IgnoreComments(inputSqlFile.Content);
 
