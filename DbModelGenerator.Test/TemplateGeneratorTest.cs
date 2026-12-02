@@ -34,6 +34,30 @@ public sealed record UserProfileDb(
     }
 
     [Test]
+    public void GenerateUpperCaseIdentifiersAsFoldedByPostgres()
+    {
+        var table = new Table("ANALYSIS",
+            [
+                new Column("PROMPT", "int", true, false, false),
+                new Column("ocr_ID", "string", false, false, false),
+                new Column("firstName", "string", false, false, false)
+            ],
+            []);
+
+        var actual = TemplateGenerator.GenerateClass("Project.Generated.Global", table, [], null, null, "db");
+
+        const string expected = @"
+namespace Project.Generated.Global;
+
+public sealed record AnalysisDb(
+    int? Prompt,
+    string OcrId,
+    string FirstName
+);";
+        ClassicAssert.AreEqual(expected, actual);
+    }
+
+    [Test]
     public void GenerateAClassForOneTableWithUsing()
     {
         var table = new Table("user_profile",

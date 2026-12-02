@@ -134,16 +134,12 @@ public sealed class TemplateGenerator
             builder.Append($"{Indent}[{autoIncrementAttributeClass.Item2}]\n");
         }
 
-        builder.Append($"{Indent}{c.TypeAsString()} {ToPascalCase(c.Name)}");
+        builder.Append($"{Indent}{c.TypeAsString()} {IdentifierToPascalCase(c.Name)}");
         return builder.ToString();
     }
 
-    private static string GetClassName(Table table, string suffix)
-    {
-        var s = suffix is { Length: > 0 } ? $"_{suffix}" : "";
-        var className = ToPascalCase(table.Name + s);
-        return className;
-    }
+    private static string GetClassName(Table table, string? suffix) =>
+        IdentifierToPascalCase(table.Name) + ToPascalCase(suffix ?? "");
 
     private static string ToPascalCase(string s)
     {
@@ -157,6 +153,13 @@ public sealed class TemplateGenerator
 
         return sb.ToString();
     }
+
+    // PostgreSQL folds unquoted identifiers to lower case: PROMPT and prompt are the same column
+    private static string IdentifierToPascalCase(string identifier) =>
+        ToPascalCase(string.Join("_", identifier.Split('-', '_').Select(FoldUpperCaseWord)));
+
+    private static string FoldUpperCaseWord(string word) =>
+        word.Any(char.IsLower) ? word : word.ToLowerInvariant();
 
     private static EntityInterface ParseEntityInterface(string identityInterface)
     {

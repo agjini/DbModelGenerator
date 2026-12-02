@@ -80,10 +80,13 @@ public static class DbSchemaReader
         }
     }
 
-    private static string IgnoreComments(string content)
-    {
-        return new Regex(@"--.*\n").Replace(content, "");
-    }
+    // Quoted strings are matched first so that a '--' inside them is not taken for a comment.
+    // Line breaks are kept so that parsing errors report the right line.
+    private static readonly Regex QuotedStringOrComment =
+        new(@"'(?:[^']|'')*'|\$(?<tag>\w*)\$[\s\S]*?\$\k<tag>\$|--[^\n]*");
+
+    private static string IgnoreComments(string content) =>
+        QuotedStringOrComment.Replace(content, m => m.Value.StartsWith("--") ? "" : m.Value);
 
     private static (string, ColumnsCollection) AlterColumns(ColumnsCollection columns, AlterTable alterTable)
     {

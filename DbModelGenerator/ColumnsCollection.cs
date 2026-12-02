@@ -45,6 +45,8 @@ public sealed class ColumnsCollection
             return false;
         }
 
+        // As in PostgreSQL, dropping a column drops every constraint involving it
+        Constraints.RemoveAll(c => c.ColumnConstraint.Columns.Contains(column));
         Columns.RemoveAt(index);
         return true;
     }

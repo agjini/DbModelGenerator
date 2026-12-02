@@ -56,6 +56,12 @@ public static class Parser
             .Token()
         select i;
 
+    // The schema of a qualified name (schema.table) is ignored: tables are grouped by script directory
+    private static readonly Parser<string> TableName =
+        from schema in Identifier.Then(s => Parse.Char('.').Token().Return(s)).Optional()
+        from table in Identifier
+        select table;
+
     private static readonly Parser<string> Expression =
         from open in Parse.Char('(')
         from e in ExpressionOrLiteral
@@ -255,7 +261,7 @@ public static class Parser
         from column in Parse.IgnoreCase("TABLE")
         from ifNotExists in IfNotExists.Optional()
         from separator1 in Parse.WhiteSpace.Many()
-        from table in Identifier
+        from table in TableName
         from separator2 in Parse.WhiteSpace.Many()
         from open in Parse.Char('(')
         from separator3 in Parse.WhiteSpace.Many()
@@ -271,7 +277,7 @@ public static class Parser
         from action in Parse.IgnoreCase("ALTER").Token()
         from column in Parse.IgnoreCase("TABLE").Token()
         from ifExists in IfExists.Optional()
-        from table in Identifier.Token()
+        from table in TableName.Token()
         from ddlAlterTableStatements in DdlAlterTableStatement.DelimitedBy(Parse.Char(','))
         select new AlterTable(table, ddlAlterTableStatements.ToImmutableList());
 
@@ -279,7 +285,7 @@ public static class Parser
         from action in Parse.IgnoreCase("DROP").Token()
         from column in Parse.IgnoreCase("TABLE").Token()
         from ifExists in IfExists.Optional()
-        from table in Identifier.Token()
+        from table in TableName.Token()
         select new DropTable(table);
 
     private static readonly Parser<DdlTableStatement> DdlTableStatement =

@@ -461,4 +461,61 @@ public class DbSchemaReaderTest
         actual.Tables.ShouldDeepEqual(expected);
         ClassicAssert.IsEmpty(errors);
     }
+
+    [Test]
+    public void ShouldNotTreatDoubleDashInsideStringAsComment()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts22");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("id", "int", false, false, true),
+            new Column("label", "string", false, false, false),
+            new Column("description", "string", true, false, false),
+            new Column("code", "string", true, false, false)
+        ], ["id"]);
+
+        ImmutableList<Table> expected = [table1];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.IsEmpty(errors);
+    }
+
+    [Test]
+    public void ShouldIgnoreSchemaOfQualifiedTableName()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts23");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("id", "int", false, false, true),
+            new Column("name", "string", false, false, false),
+            new Column("document_id", "Guid", true, false, false)
+        ], ["id"]);
+
+        ImmutableList<Table> expected = [table1];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.IsEmpty(errors);
+    }
+
+    [Test]
+    public void ShouldDropPrimaryKeyWhenOneOfItsColumnsIsDropped()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts24");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var signature = new Table("signature", [
+            new Column("user_id", "string", false, false, false),
+            new Column("file_id", "Guid", true, false, false)
+        ], []);
+
+        ImmutableList<Table> expected = [signature];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.IsEmpty(errors);
+    }
 }
