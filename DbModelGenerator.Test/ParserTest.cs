@@ -105,12 +105,14 @@ public class ParserTest
                 new ColumnDefinition("external_id", "VARCHAR", "")
             ), tested.ColumnDefinitions);
 
-        tested.ConstraintDefinitions.ShouldDeepEqual(ImmutableList.Create(
+        ImmutableList<ConstraintDefinition> expected =
+        [
             new ConstraintDefinition(Option<string>.None(),
                 new PrimaryKeyConstraint(ImmutableSortedSet.Create(StringComparer.CurrentCultureIgnoreCase, "ID"))),
             new ConstraintDefinition("bibi_uk".ToOption(),
                 new UniqueConstraint(ImmutableSortedSet.Create(StringComparer.CurrentCultureIgnoreCase, "name")))
-        ));
+        ];
+        tested.ConstraintDefinitions.ShouldDeepEqual(expected);
     }
 
     [Test]

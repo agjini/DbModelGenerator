@@ -30,7 +30,7 @@ public class DbSchemaReaderTest
             throw new ArgumentException($"Project script namespace not found for '{scriptDirectory}' !");
         }
 
-        return Directory.GetFiles(scriptDirectory).OrderBy(f => f)
+        return Directory.GetFiles(scriptDirectory).OrderBy(f => f, StringComparer.Ordinal)
             .Select(file => new InputFile(file, File.ReadAllText(file, Encoding.UTF8))).ToImmutableList();
     }
 
@@ -41,15 +41,16 @@ public class DbSchemaReaderTest
         var scriptsPath = Path.Combine(testProjectDirectory, "Scripts");
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var brandTable = new Table("brand", ImmutableList.Create(
+        var brandTable = new Table("brand", [
             new Column("id", "int", false, false, true),
             new Column("name", "string", false, false, false),
             new Column("logo", "string", true, false, false),
             new Column("archived", "bool", true, false, false),
             new Column("color", "string", false, false, false),
             new Column("external_id", "string", true, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(brandTable));
+        ], ["id"]);
+        ImmutableList<Table> expected = [brandTable];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -60,20 +61,21 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var brandTable = new Table("brand", ImmutableList.Create(
+        var brandTable = new Table("brand", [
             new Column("id", "int", false, false, true),
             new Column("name", "string", false, false, false),
             new Column("logo", "string", true, false, false),
             new Column("archived", "bool", true, false, false),
             new Column("color", "string", false, false, false),
             new Column("external_id", "string", true, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        var bbbTable = new Table("bbbb", ImmutableList.Create(
+        ], ["id"]);
+        var bbbTable = new Table("bbbb", [
             new Column("id", "int", false, false, true),
             new Column("name", "string", false, false, false),
             new Column("logo", "string", true, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(bbbTable, brandTable));
+        ], ["id"]);
+        ImmutableList<Table> expected = [bbbTable, brandTable];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
 
@@ -85,18 +87,19 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var bbbTable = new Table("bbbb", ImmutableList.Create(
+        var bbbTable = new Table("bbbb", [
             new Column("id", "int", false, false, true),
             new Column("name", "string", false, false, false),
             new Column("logo", "string", true, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        var brandiTable = new Table("brandi", ImmutableList.Create(
+        ], ["id"]);
+        var brandiTable = new Table("brandi", [
             new Column("id", "int", false, false, true),
             new Column("pipas", "bool", true, false, false),
             new Column("nom", "string", false, false, false),
             new Column("logo", "string", true, false, false)
-        ), ImmutableSortedSet<string>.Empty);
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(bbbTable, brandiTable));
+        ], []);
+        ImmutableList<Table> expected = [bbbTable, brandiTable];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -107,13 +110,14 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var bbbTable = new Table("bbbb", ImmutableList.Create(
+        var bbbTable = new Table("bbbb", [
             new Column("name", "string", false, false, false),
             new Column("lobo", "string", true, false, false),
             new Column("jiji", "int", false, false, false),
             new Column("tartuffe", "int", true, false, false)
-        ), ImmutableSortedSet<string>.Empty);
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(bbbTable));
+        ], []);
+        ImmutableList<Table> expected = [bbbTable];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -124,7 +128,7 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var userProfile = new Table("user_profile", ImmutableList.Create(
+        var userProfile = new Table("user_profile", [
             new Column("id", "int", false, false, true),
             new Column("firstName", "string", false, false, false),
             new Column("lastName", "string", false, false, false),
@@ -135,18 +139,19 @@ public class DbSchemaReaderTest
             new Column("disabled", "bool", false, false, false),
             new Column("groupId", "string", false, false, false),
             new Column("latitude", "decimal", true, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        var userGroup = new Table("user_group", ImmutableList.Create(
+        ], ["id"]);
+        var userGroup = new Table("user_group", [
             new Column("id", "string", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        var userRole = new Table("role", ImmutableList.Create(
+        ], ["id"]);
+        var userRole = new Table("role", [
             new Column("id", "string", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        var userGroupRole = new Table("user_group_role", ImmutableList.Create(
+        ], ["id"]);
+        var userGroupRole = new Table("user_group_role", [
             new Column("groupId", "string", false, false, false),
             new Column("roleId", "int", false, false, false)
-        ), ImmutableSortedSet.Create("groupId", "roleId"));
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(userRole, userGroup, userGroupRole, userProfile));
+        ], ["groupId", "roleId"]);
+        ImmutableList<Table> expected = [userRole, userGroup, userGroupRole, userProfile];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -157,16 +162,17 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var tenant = new Table("tenant", ImmutableList.Create(
+        var tenant = new Table("tenant", [
             new Column("id", "int", false, false, true),
             new Column("name", "string", true, false, false),
             new Column("groupId", "int", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        var userGroup = new Table("lamorosso", ImmutableList.Create(
+        ], ["id"]);
+        var userGroup = new Table("lamorosso", [
             new Column("id", "int", false, true, false),
             new Column("name", "string", true, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(userGroup, tenant));
+        ], ["id"]);
+        ImmutableList<Table> expected = [userGroup, tenant];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -196,7 +202,7 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var contract = new Table("contract", ImmutableList.Create(
+        var contract = new Table("contract", [
             new Column("id", "int", false, false, true),
             new Column("code", "string", false, false, false),
             new Column("created_by", "string", false, false, false),
@@ -204,8 +210,9 @@ public class DbSchemaReaderTest
             new Column("last_modified_by", "string", true, false, false),
             new Column("last_modification_date", "DateTime", true, false, false),
             new Column("pyjame", "int", true, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(contract));
+        ], ["id"]);
+        ImmutableList<Table> expected = [contract];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -216,7 +223,7 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var contract = new Table("contract", ImmutableList.Create(
+        var contract = new Table("contract", [
             new Column("id", "int", false, false, true),
             new Column("code", "string", false, false, false),
             new Column("title", "int", false, false, false),
@@ -225,8 +232,9 @@ public class DbSchemaReaderTest
             new Column("last_modified_by", "string", true, false, false),
             new Column("last_modification_date", "DateTime", true, false, false),
             new Column("country_id", "int", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(contract));
+        ], ["id"]);
+        ImmutableList<Table> expected = [contract];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -237,15 +245,16 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var contract = new Table("contract", ImmutableList.Create(
+        var contract = new Table("contract", [
             new Column("id", "string", false, false, false)
-        ), ImmutableSortedSet<string>.Empty);
+        ], []);
 
-        var other = new Table("other", ImmutableList.Create(
+        var other = new Table("other", [
             new Column("id", "int", false, false, true),
             new Column("contract_id", "int", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(contract, other));
+        ], ["id"]);
+        ImmutableList<Table> expected = [contract, other];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -256,15 +265,16 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var tenantSaml = new Table("tenant_saml", ImmutableList.Create(
+        var tenantSaml = new Table("tenant_saml", [
             new Column("tenant_id", "string", false, false, false),
             new Column("is_enabled", "bool", false, false, false),
             new Column("identity_provider_metadata", "string", false, false, false),
             new Column("default_group_id", "int", true, false, false),
             new Column("default_culture_id", "string", true, false, false)
-        ), ImmutableSortedSet.Create("tenant_id"));
+        ], ["tenant_id"]);
 
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(tenantSaml));
+        ImmutableList<Table> expected = [tenantSaml];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -275,15 +285,16 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var tenantSaml = new Table("tenant_saml", ImmutableList.Create(
+        var tenantSaml = new Table("tenant_saml", [
             new Column("new_tenant_id", "string", false, false, false),
             new Column("is_enabled", "bool", false, false, false),
             new Column("identity_provider_metadata", "string", false, false, false),
             new Column("default_group_id", "int", true, false, false),
             new Column("default_culture_id", "string", true, false, false)
-        ), ImmutableSortedSet.Create("new_tenant_id"));
+        ], ["new_tenant_id"]);
 
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(tenantSaml));
+        ImmutableList<Table> expected = [tenantSaml];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -294,14 +305,15 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var table = new Table("user_grid_state", ImmutableList.Create(
+        var table = new Table("user_grid_state", [
             new Column("id", "int", false, false, true),
             new Column("filter_expression", "string", true, false, false),
             new Column("shared_view_id", "int", true, false, false),
             new Column("is_sharded", "bool", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
+        ], ["id"]);
 
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(table));
+        ImmutableList<Table> expected = [table];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -312,12 +324,13 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var table = new Table("user_grid_state", ImmutableList.Create(
+        var table = new Table("user_grid_state", [
             new Column("id", "int", false, false, true),
             new Column("filter_expression", "string", true, false, false)
-        ), ImmutableSortedSet.Create("id"));
+        ], ["id"]);
 
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(table));
+        ImmutableList<Table> expected = [table];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -328,13 +341,14 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var table = new Table("date_time_only", ImmutableList.Create(
+        var table = new Table("date_time_only", [
             new Column("id", "int", false, false, true),
             new Column("date", "DateOnly", true, false, false),
             new Column("time", "TimeOnly", true, false, false)
-        ), ImmutableSortedSet.Create("id"));
+        ], ["id"]);
 
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(table));
+        ImmutableList<Table> expected = [table];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -345,14 +359,15 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var table = new Table("uuid_json_and_text_array", ImmutableList.Create(
+        var table = new Table("uuid_json_and_text_array", [
             new Column("id", "Guid", false, false, false),
             new Column("json", "JsonDocument", false, false, false),
             new Column("text_array", "ImmutableList<string>", true, false, false),
             new Column("vector", "Vector", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
+        ], ["id"]);
 
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(table));
+        ImmutableList<Table> expected = [table];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -363,11 +378,12 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var table = new Table("translation", ImmutableList.Create(
+        var table = new Table("translation", [
             new Column("id", "Guid", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
+        ], ["id"]);
 
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(table));
+        ImmutableList<Table> expected = [table];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 
     [Test]
@@ -378,17 +394,35 @@ public class DbSchemaReaderTest
 
         var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
-        var table1 = new Table("table1", ImmutableList.Create(
+        var table1 = new Table("table1", [
             new Column("id", "int", false, false, true),
             new Column("test", "DateTime", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
+        ], ["id"]);
 
-        var table2 = new Table("table2", ImmutableList.Create(
+        var table2 = new Table("table2", [
             new Column("id", "int", false, false, true),
             new Column("test", "DateTime", false, false, false)
-        ), ImmutableSortedSet.Create("id"));
+        ], ["id"]);
 
 
-        actual.Tables.ShouldDeepEqual(ImmutableList.Create(table1, table2));
+        ImmutableList<Table> expected = [table1, table2];
+        actual.Tables.ShouldDeepEqual(expected);
+    }
+
+    [Test]
+    public void ShouldGenerateModelFromScripts19()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts19");
+
+        var (actual, _) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("code", "string", false, false, false),
+            new Column("test", "DateTime", false, false, false)
+        ], ["code"]);
+
+        ImmutableList<Table> expected = [table1];
+        actual.Tables.ShouldDeepEqual(expected);
     }
 }

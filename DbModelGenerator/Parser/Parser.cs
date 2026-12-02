@@ -28,13 +28,13 @@ public static class Parser
 
     private static readonly Parser<string> IdentifierName =
         from i in Parse.Regex(new Regex(@"\w+", RegexOptions.IgnoreCase)).Token()
-        where i.ToUpper() != "PRIMARY"
-              && i.ToUpper() != "UNIQUE"
-              && i.ToUpper() != "CONSTRAINT"
-              && i.ToUpper() != "TABLE"
-              && i.ToUpper() != "COLUMN"
-              && i.ToUpper() != "IF"
-              && i.ToUpper() != "EXISTS"
+        where i.ToUpperInvariant() != "PRIMARY"
+              && i.ToUpperInvariant() != "UNIQUE"
+              && i.ToUpperInvariant() != "CONSTRAINT"
+              && i.ToUpperInvariant() != "TABLE"
+              && i.ToUpperInvariant() != "COLUMN"
+              && i.ToUpperInvariant() != "IF"
+              && i.ToUpperInvariant() != "EXISTS"
         select i;
 
     private static readonly Parser<string> SimpleQuoteDelimitedIdentifierName =
@@ -108,7 +108,7 @@ public static class Parser
         from open in Parse.Char('(').Token()
         from columns in Identifier.DelimitedBy(Parse.Char(',').Token())
         from close in Parse.Char(')').Token()
-        select new PrimaryKeyConstraint(columns.Select(c => c.ToUpper())
+        select new PrimaryKeyConstraint(columns.Select(c => c.ToUpperInvariant())
             .ToImmutableSortedSet(StringComparer.InvariantCultureIgnoreCase));
 
     private static readonly Parser<UniqueConstraint> UniqueConstraint =
@@ -182,27 +182,46 @@ public static class Parser
         from identifier in Identifier.Text()
         select new DropColumn(identifier);
 
+    private static readonly Parser<string> AlterColumnExpression =
+        Parse.AnyChar.Except(Parse.Char(',').Or(Parse.Char(';'))).Many().Text();
+
+    private static readonly Parser<string> AlterColumnUsing =
+        from u in Parse.IgnoreCase("USING").Token()
+        from expression in AlterColumnExpression
+        select expression;
+
     private static readonly Parser<AlterColumnAction> AlterColumnTypeAction =
         from t in Parse.IgnoreCase("TYPE").Token()
         from type in Type
+        from usingExpression in AlterColumnUsing.Optional()
         select AlterColumnAction.AlterType(type);
 
-    private static readonly Parser<AlterColumnAction> NullAlterColumnAction =
+    // ALTER COLUMN actions that have no impact on the generated model
+    private static readonly Parser<AlterColumnAction> AlterColumnDiscardedAction =
+        from action in Parse.Regex(new Regex(@"DROP\s+DEFAULT", RegexOptions.IgnoreCase))
+            .Or(Parse.Regex(new Regex(@"SET\s+DEFAULT\b", RegexOptions.IgnoreCase)))
+            .Token()
+        from rest in AlterColumnExpression
+        select AlterColumnAction.Discarded();
+
+    private static readonly Parser<AlterColumnAction> AlterColumnNullAction =
         from action in Parse.IgnoreCase("SET")
             .Or(Parse.IgnoreCase("DROP"))
             .Token()
             .Text()
         from not in Parse.IgnoreCase("NOT").Token()
         from n in Parse.IgnoreCase("NULL").Token()
-        select action.ToUpper().Equals("SET")
+        select action.ToUpperInvariant().Equals("SET")
             ? AlterColumnAction.SetNotNull()
             : AlterColumnAction.DropNotNull();
-
+    
     private static readonly Parser<AlterColumn> AlterColumn =
         from alter in Parse.IgnoreCase("ALTER").Token()
         from column in Parse.IgnoreCase("COLUMN").Token().Optional()
         from identifier in Identifier.Token()
-        from action in NullAlterColumnAction.Or(AlterColumnTypeAction)
+        from action in AlterColumnNullAction
+            .Or(AlterColumnTypeAction)
+            .Or(AlterColumnDiscardedAction)
         select new AlterColumn(identifier, action);
 
     private static readonly Parser<AddConstraint> AddConstraint =
@@ -244,9 +263,9 @@ public static class Parser
         from separator5 in Parse.WhiteSpace.Many()
         from close in Parse.Char(')')
         from separator6 in Parse.WhiteSpace.Many()
-        let columnDefinitions = statements.Where(s => s is ColumnDefinition).Cast<ColumnDefinition>()
-        let constraints = statements.Where(s => s is ConstraintDefinition).Cast<ConstraintDefinition>()
-        select new CreateTable(columnDefinitions.ToImmutableList(), constraints.ToImmutableList(), table);
+        let columnDefinitions = statements.OfType<ColumnDefinition>()
+        let constraints = statements.OfType<ConstraintDefinition>()
+        select new CreateTable([.. columnDefinitions], [.. constraints], table);
 
     public static readonly Parser<AlterTable> AlterTable =
         from action in Parse.IgnoreCase("ALTER").Token()
@@ -288,7 +307,6 @@ public static class Parser
         from statements in DdlTableStatement
             .Or<object>(NonDdlTableStatement)
             .DelimitedBy(Parse.Regex(new Regex(@"\s*;\s*")))
-        select statements.Where(s => s is DdlTableStatement)
-            .Cast<DdlTableStatement>()
+        select statements.OfType<DdlTableStatement>()
             .ToImmutableList();
 }

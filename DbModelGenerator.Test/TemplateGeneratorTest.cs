@@ -19,8 +19,8 @@ public sealed class TemplateGeneratorTest
     public void GenerateAClassForOneTable()
     {
         var table = new Table("user_profile",
-            new[] { new Column("id", "string", false, false, false) }.ToImmutableList(),
-            ImmutableSortedSet.Create("id"));
+            [new Column("id", "string", false, false, false)],
+            ["id"]);
 
         var actual = TemplateGenerator.GenerateClass("Project.Generated.Global", table, [], null, null, "db");
 
@@ -37,8 +37,8 @@ public sealed record UserProfileDb(
     public void GenerateAClassForOneTableWithUsing()
     {
         var table = new Table("user_profile",
-            new[] { new Column("id", "Guid", false, false, false) }.ToImmutableList(),
-            ImmutableSortedSet.Create("id"));
+            [new Column("id", "Guid", false, false, false)],
+            ["id"]);
 
         var actual = TemplateGenerator.GenerateClass("Project.Generated.Global", table, [], null, null, "Db");
 
@@ -57,8 +57,8 @@ public sealed record UserProfileDb(
     public void GenerateAClassForOneTableWithUsingAndIdentity()
     {
         var table = new Table("user_profile",
-            new[] { new Column("id", "Guid", false, false, false) }.ToImmutableList(),
-            ImmutableSortedSet.Create("id"));
+            [new Column("id", "Guid", false, false, false)],
+            ["id"]);
 
         var actual =
             TemplateGenerator.GenerateClass("Project.Generated.Global", table, ["Odin.Api.IIdentity"], null, null,
@@ -79,12 +79,11 @@ public sealed record UserProfileDb(
     public void GenerateAClassForOneTableWithUsingAndIdentityWithoutId()
     {
         var table = new Table("user_profile",
-            new[]
-            {
+            [
                 new Column("role_id", "int", false, true, true),
                 new Column("group_id", "int", false, false, false)
-            }.ToImmutableList(),
-            ImmutableSortedSet.Create("role_id", "group_id"));
+            ],
+            ["role_id", "group_id"]);
 
         var actual =
             TemplateGenerator.GenerateClass("Project.Generated.Global", table,
@@ -116,13 +115,12 @@ public sealed record UserProfile(
     public void GenerateAClassForOneTableWithMultipleUsings()
     {
         var table = new Table("user_profile",
-            new[]
-            {
+            [
                 new Column("id", "Guid", false, false, false),
                 new Column("vector", "Vector", false, false, false),
                 new Column("json", "JsonDocument", true, false, false)
-            }.ToImmutableList(),
-            ImmutableSortedSet.Create("id"));
+            ],
+            ["id"]);
 
         var actual =
             TemplateGenerator.GenerateClass("Project.Generated.Global", table,

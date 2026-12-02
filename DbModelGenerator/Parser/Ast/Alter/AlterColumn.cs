@@ -5,6 +5,7 @@ public abstract class AlterColumnAction
     public static AlterColumnAction AlterType(string type) => new AlterType(type);
     public static AlterColumnAction SetNotNull() => new SetNotNull();
     public static AlterColumnAction DropNotNull() => new DropNotNull();
+    public static AlterColumnAction Discarded() => new Discarded();
 }
 
 public sealed class AlterType : AlterColumnAction
@@ -31,14 +32,15 @@ public sealed class DropNotNull : AlterColumnAction
     }
 }
 
-public sealed class AlterColumn : DdlAlterTableStatement
+public sealed class Discarded : AlterColumnAction
 {
-    public AlterColumn(string column, AlterColumnAction alterColumnAction)
+    internal Discarded()
     {
-        Column = column;
-        AlterColumnAction = alterColumnAction;
     }
+}
 
-    public string Column { get; }
-    public AlterColumnAction AlterColumnAction { get; }
+public sealed class AlterColumn(string column, AlterColumnAction alterColumnAction) : DdlAlterTableStatement
+{
+    public string Column { get; } = column;
+    public AlterColumnAction AlterColumnAction { get; } = alterColumnAction;
 }
