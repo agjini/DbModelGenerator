@@ -188,8 +188,23 @@ public static class Parser
         from identifier in Identifier.Text()
         select new DropColumn(identifier);
 
+    // A parenthesized group, in which ',' and ';' do not end the expression (e.g. function arguments)
+    private static readonly Parser<string> ParenthesizedExpression =
+        from open in Parse.Char('(')
+        from content in Parse.Regex(new Regex("[^()']+"))
+            .Or(Parse.Ref(() => QuotedString))
+            .Or(Parse.Ref(() => ParenthesizedExpression))
+            .Many()
+        from close in Parse.Char(')')
+        select open + string.Concat(content) + close;
+
+    // An expression that ends at the first ',' or ';' outside of parentheses and quoted strings
     private static readonly Parser<string> AlterColumnExpression =
-        Parse.AnyChar.Except(Parse.Char(',').Or(Parse.Char(';'))).Many().Text();
+        from parts in Parse.Regex(new Regex("[^,;()']+"))
+            .Or(Parse.Ref(() => QuotedString))
+            .Or(ParenthesizedExpression)
+            .Many()
+        select string.Concat(parts);
 
     private static readonly Parser<string> AlterColumnUsing =
         from u in Parse.IgnoreCase("USING").Token()
@@ -345,22 +360,40 @@ public static class Parser
             .Optional()
         select ParseDoBlockBody(body);
 
-    public static readonly Parser<ImmutableList<DdlTableStatement>> DdlTableStatements =
-        from separator in Parse.WhiteSpace.Many()
-        from statements in DdlTableStatement
+    // A single statement, without its ending ';'
+    public static readonly Parser<ImmutableList<DdlTableStatement>> Statement =
+        from leading in Parse.WhiteSpace.Many()
+        from statement in DdlTableStatement
             .Or<object>(DoBlock)
             .Or(NonDdlTableStatement)
-            .DelimitedBy(Parse.Regex(new Regex(@"\s*;\s*")))
-        from trailing in Parse.WhiteSpace.Many()
-            .Then(_ => Parse.Char(';').Optional())
-            .Then(_ => Parse.WhiteSpace.Many())
-            .End()
-        select statements
-            .SelectMany(s => s switch
+        from trailing in Parse.WhiteSpace.Many().End()
+        select statement switch
+        {
+            DdlTableStatement s => [s],
+            ImmutableList<DdlTableStatement> doBlockStatements => doBlockStatements,
+            _ => ImmutableList<DdlTableStatement>.Empty
+        };
+
+    private static readonly Regex QuotedStringOrStatementEnd =
+        new(@"'(?:[^']|'')*'|\$(?<tag>\w*)\$[\s\S]*?\$\k<tag>\$|;");
+
+    // Splits a script on the ';' that are not inside a quoted string, returning each statement with its start offset
+    public static ImmutableList<(int Offset, string Text)> SplitStatements(string content)
+    {
+        var statements = ImmutableList.CreateBuilder<(int, string)>();
+        var start = 0;
+        foreach (Match m in QuotedStringOrStatementEnd.Matches(content))
+        {
+            if (m.Value != ";")
             {
-                DdlTableStatement statement => [statement],
-                ImmutableList<DdlTableStatement> doBlockStatements => doBlockStatements,
-                _ => ImmutableList<DdlTableStatement>.Empty
-            })
-            .ToImmutableList();
+                continue;
+            }
+
+            statements.Add((start, content.Substring(start, m.Index - start)));
+            start = m.Index + 1;
+        }
+
+        statements.Add((start, content.Substring(start)));
+        return statements.ToImmutable();
+    }
 }

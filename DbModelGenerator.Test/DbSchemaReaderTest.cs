@@ -17,7 +17,10 @@ public class DbSchemaReaderTest
     public void Setup()
     {
         ColumnParser.SetMappings(new Dictionary<string, ParameterType>
-                { { "jsonb", new ParameterType("JsonDocument", "System.Text.Json") } }
+                {
+                    { "jsonb", new ParameterType("JsonDocument", "System.Text.Json") },
+                    { "json", new ParameterType("Json", "System.Text.Json") }
+                }
             .ToImmutableDictionary());
     }
 
@@ -425,7 +428,7 @@ public class DbSchemaReaderTest
         ImmutableList<Table> expected = [table1];
         actual.Tables.ShouldDeepEqual(expected);
     }
-    
+
     [Test]
     public void ShouldGenerateModelFromScripts20()
     {
@@ -582,5 +585,55 @@ public class DbSchemaReaderTest
         ImmutableList<Table> expected = [table1];
         actual.Tables.ShouldDeepEqual(expected);
         ClassicAssert.IsEmpty(errors);
+    }
+
+    [Test]
+    public void ShouldHandleAlterColumnUsingWithComma()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts28");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("message", "Json", true, false, false)
+        ], []);
+
+        var table2 = new Table("table2", [
+            new Column("id", "int", true, false, false)
+        ], []);
+
+        ImmutableList<Table> expected = [table1, table2];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.IsEmpty(errors);
+    }
+
+    [Test]
+    public void ShouldContinueAfterAnInvalidStatement()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts29");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("id", "int", false, false, false),
+            new Column("name", "string", true, false, false),
+            new Column("description", "string", true, false, false)
+        ], []);
+
+        var table2 = new Table("table2", [
+            new Column("id", "int", false, false, false)
+        ], []);
+
+        ImmutableList<Table> expected = [table1, table2];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.AreEqual(3, errors.Count);
+        ClassicAssert.AreEqual(6, errors[0].Location.GetLineSpan().StartLinePosition.Line);
+        ClassicAssert.AreEqual("Table unknown not found", errors[1].Message);
+        ClassicAssert.AreEqual(10, errors[1].Location.GetLineSpan().StartLinePosition.Line);
+        ClassicAssert.AreEqual("Column 'table1.missing' does not exist", errors[2].Message);
+        ClassicAssert.AreEqual(12, errors[2].Location.GetLineSpan().StartLinePosition.Line);
+        ClassicAssert.AreEqual(3, errors[2].Location.GetLineSpan().StartLinePosition.Character);
     }
 }

@@ -30,27 +30,16 @@ public static class DbSchemaReader
             var statements =
                 GetDdlTableStatements(GetFilePath(scriptDirectory, inputSqlFile), content, parserExceptions);
 
-            foreach (var ddlTableStatement in statements)
+            foreach (var (ddlTableStatement, location) in statements)
             {
-                switch (ddlTableStatement)
+                // A statement that cannot be applied (unknown table or column, ...) is reported and skipped
+                try
                 {
-                    case CreateTable a:
-                        tables.Add(a.Table, new ColumnsCollection(a.ColumnDefinitions, a.ConstraintDefinitions));
-                        break;
-                    case AlterTable a:
-                        if (!tables.TryGetValue(a.Table, out var table))
-                        {
-                            throw new ArgumentException($"Table {a.Table} not found");
-                        }
-
-                        var (newTableName, newColumns) = AlterColumns(table, a);
-                        tables.Remove(a.Table);
-                        tables[newTableName] = newColumns;
-                        break;
-                    case DropTable a:
-                        tables.Remove(a.Table);
-
-                        break;
+                    ApplyStatement(tables, ddlTableStatement);
+                }
+                catch (ArgumentException e)
+                {
+                    parserExceptions.Add(new SqlParserException(location, e.Message));
                 }
             }
         }
@@ -60,24 +49,79 @@ public static class DbSchemaReader
             .ToImmutableList()), parserExceptions.ToImmutable());
     }
 
+    private static void ApplyStatement(SortedDictionary<string, ColumnsCollection> tables,
+        DdlTableStatement ddlTableStatement)
+    {
+        switch (ddlTableStatement)
+        {
+            case CreateTable a:
+                if (tables.ContainsKey(a.Table))
+                {
+                    throw new ArgumentException($"Table {a.Table} already exists");
+                }
+
+                tables.Add(a.Table, new ColumnsCollection(a.ColumnDefinitions, a.ConstraintDefinitions));
+                break;
+            case AlterTable a:
+                if (!tables.TryGetValue(a.Table, out var table))
+                {
+                    throw new ArgumentException($"Table {a.Table} not found");
+                }
+
+                var (newTableName, newColumns) = AlterColumns(table, a);
+                tables.Remove(a.Table);
+                tables[newTableName] = newColumns;
+                break;
+            case DropTable a:
+                tables.Remove(a.Table);
+                break;
+        }
+    }
+
     private static string GetFilePath(string scriptDirectory, InputFile inputSqlFile) =>
         scriptDirectory != inputSqlFile.Path ? $"{scriptDirectory}/{inputSqlFile.Path}" : inputSqlFile.Path;
 
-    private static ImmutableList<DdlTableStatement> GetDdlTableStatements(string filePath, string content,
-        ImmutableList<SqlParserException>.Builder parsingExceptions)
+    // Each statement is returned with the location of its start, to report the errors raised when applying it
+    private static ImmutableList<(DdlTableStatement, Location)> GetDdlTableStatements(string filePath,
+        string content, ImmutableList<SqlParserException>.Builder parsingExceptions)
     {
-        try
-        {
-            return Parser.Parser.DdlTableStatements.Parse(content);
-        }
-        catch (ParseException pe)
-        {
-            parsingExceptions.Add(new SqlParserException(
-                Location.Create(filePath, default,
-                    new LinePositionSpan(new LinePosition(pe.Position.Line - 1, pe.Position.Column),
-                        new LinePosition(pe.Position.Line - 1, pe.Position.Column))), pe.Message));
-            return ImmutableList<DdlTableStatement>.Empty;
-        }
+        // Each statement is parsed on its own, so that an unparsable statement does not prevent reading the next ones
+        return
+        [
+            .. Parser.Parser.SplitStatements(content).SelectMany(statement =>
+            {
+                try
+                {
+                    var leadingWhiteSpaces = statement.Text.Length - statement.Text.TrimStart().Length;
+                    var location = CreateLocation(filePath,
+                        GetPosition(content, statement.Offset + leadingWhiteSpaces, new Position(0, 1, 1)));
+                    return Parser.Parser.Statement.Parse(statement.Text).Select(s => (s, location));
+                }
+                catch (ParseException pe)
+                {
+                    parsingExceptions.Add(new SqlParserException(
+                        CreateLocation(filePath, GetPosition(content, statement.Offset, pe.Position)), pe.Message));
+                    return [];
+                }
+            })
+        ];
+    }
+
+    private static Location CreateLocation(string filePath, (int Line, int Column) position) =>
+        Location.Create(filePath, default,
+            new LinePositionSpan(new LinePosition(position.Line - 1, position.Column),
+                new LinePosition(position.Line - 1, position.Column)));
+
+    // Converts a position relative to a statement into a position in the whole script (1-based line and column)
+    private static (int Line, int Column) GetPosition(string content, int statementOffset, Position position)
+    {
+        var statementLine = 1 + content.Take(statementOffset).Count(c => c == '\n');
+        var lastLineBreak = statementOffset == 0 ? -1 : content.LastIndexOf('\n', statementOffset - 1);
+        var statementColumn = statementOffset - lastLineBreak;
+
+        return position.Line == 1
+            ? (statementLine, statementColumn + position.Column - 1)
+            : (statementLine + position.Line - 1, position.Column);
     }
 
     // Quoted strings are matched first so that a '--' inside them is not taken for a comment.
