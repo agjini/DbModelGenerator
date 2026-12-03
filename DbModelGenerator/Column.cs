@@ -19,6 +19,11 @@ public static class ColumnParser
             usings = usings.Add("using System;");
         }
 
+        if (columns.Any(column => column.RequiresImmutableUsing()))
+        {
+            usings = usings.Add("using System.Collections.Immutable;");
+        }
+
         if (columns.Any(column => column.RequiresPgVectorUsing()))
         {
             usings = usings.Add("using Pgvector;");
@@ -154,19 +159,31 @@ public sealed class Column
         return $"{Type}{n}";
     }
 
+    private const string ImmutableListPrefix = "ImmutableList<";
+
+    // The type of the elements for an array column, the type itself otherwise
+    private string ElementType =>
+        Type.StartsWith(ImmutableListPrefix) ? Type.Substring(ImmutableListPrefix.Length).TrimEnd('>') : Type;
+
     public bool RequiresSystemUsing()
     {
-        return Type.Equals("Guid") || Type.Equals("DateTime") || Type.Equals("TimeOnly") || Type.Equals("DateOnly");
+        return ElementType.Equals("Guid") || ElementType.Equals("DateTime") || ElementType.Equals("TimeOnly") ||
+               ElementType.Equals("DateOnly");
+    }
+
+    public bool RequiresImmutableUsing()
+    {
+        return Type.StartsWith(ImmutableListPrefix);
     }
 
     public bool RequiresPgVectorUsing()
     {
-        return Type.Equals("Vector");
+        return ElementType.Equals("Vector");
     }
 
     public bool RequiresUsingJson()
     {
-        return Type.Equals(ColumnParser.GetType("jsonb"));
+        return ElementType.Equals(ColumnParser.GetType("jsonb"));
     }
 
     public override string ToString()

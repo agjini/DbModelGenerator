@@ -58,6 +58,30 @@ public sealed record AnalysisDb(
     }
 
     [Test]
+    public void GenerateAClassWithArrayColumns()
+    {
+        var table = new Table("notification",
+            [
+                new Column("push_method", "ImmutableList<string>", true, false, false),
+                new Column("user_ids", "ImmutableList<Guid>", false, false, false)
+            ],
+            []);
+
+        var actual = TemplateGenerator.GenerateClass("Project.Generated.Global", table, [], null, null, "Db");
+
+        const string expected = @"using System;
+using System.Collections.Immutable;
+
+namespace Project.Generated.Global;
+
+public sealed record NotificationDb(
+    ImmutableList<string>? PushMethod,
+    ImmutableList<Guid> UserIds
+);";
+        ClassicAssert.AreEqual(expected, actual);
+    }
+
+    [Test]
     public void GenerateAClassForOneTableWithUsing()
     {
         var table = new Table("user_profile",
