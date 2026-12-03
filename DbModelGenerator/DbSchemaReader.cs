@@ -146,6 +146,16 @@ public static class DbSchemaReader
             switch (alterTableStatement)
             {
                 case AddColumn a:
+                    if (columns.Contains(a.Column))
+                    {
+                        if (a.IfNotExists)
+                        {
+                            break;
+                        }
+
+                        throw new ArgumentException($"Column '{table}.{a.Column}' already exists");
+                    }
+
                     columns.Add(a.ColumnDefinition);
 
                     break;

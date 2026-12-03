@@ -141,6 +141,8 @@ public sealed class ColumnsCollection
         return true;
     }
 
+    public bool Contains(string column) => GetIndex(column) != -1;
+
     private int GetIndex(string column)
     {
         return Columns.FindIndex(c => string.Equals(c.Name, column, StringComparison.OrdinalIgnoreCase));

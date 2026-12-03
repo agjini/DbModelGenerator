@@ -154,7 +154,7 @@ public static class Parser
         from column in Parse.IgnoreCase("COLUMN").Token().Optional()
         from ifNotExists in IfNotExists.Optional()
         from columnDefinition in ColumnDefinition
-        select new AddColumn(columnDefinition);
+        select new AddColumn(columnDefinition, ifNotExists.IsDefined);
 
     public static readonly Parser<RenameColumn> RenameColumn =
         from action in Parse.IgnoreCase("RENAME").Token()
