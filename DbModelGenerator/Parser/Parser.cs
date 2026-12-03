@@ -95,7 +95,8 @@ public static class Parser
     private static readonly Parser<string> Type =
         from type in Parse.Regex(new Regex(@"[\w\[\]]+", RegexOptions.IgnoreCase))
         from info in TypeInfo.Optional()
-        select type;
+        from array in Parse.Regex(new Regex(@"(\[\d*\])+")).Token().Optional()
+        select type + array.GetOrElse("");
 
     public static readonly Parser<ColumnDefinition> ColumnDefinition =
         from identifier in Identifier

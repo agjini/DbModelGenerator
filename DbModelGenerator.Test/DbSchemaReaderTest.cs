@@ -640,4 +640,22 @@ public class DbSchemaReaderTest
         ClassicAssert.AreEqual("Column 'table1.NAME' already exists", errors[4].Message);
         ClassicAssert.AreEqual(31, errors[4].Location.GetLineSpan().StartLinePosition.Line);
     }
+
+    [Test]
+    public void ShouldHandleArrayTypeWithLength()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts30");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("push_method", "ImmutableList<string>", true, false, false),
+            new Column("tags", "ImmutableList<string>", true, false, false)
+        ], []);
+
+        ImmutableList<Table> expected = [table1];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.IsEmpty(errors);
+    }
 }
