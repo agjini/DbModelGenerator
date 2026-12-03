@@ -57,6 +57,11 @@ public static class DbSchemaReader
             case CreateTable a:
                 if (tables.ContainsKey(a.Table))
                 {
+                    if (a.IfNotExists)
+                    {
+                        break;
+                    }
+
                     throw new ArgumentException($"Table {a.Table} already exists");
                 }
 

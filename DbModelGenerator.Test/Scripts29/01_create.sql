@@ -16,3 +16,13 @@ CREATE TABLE table2
 (
     id INT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS table2
+(
+    other INT
+);
+
+CREATE TABLE table2
+(
+    other INT
+);

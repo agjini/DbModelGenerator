@@ -628,12 +628,14 @@ public class DbSchemaReaderTest
 
         ImmutableList<Table> expected = [table1, table2];
         actual.Tables.ShouldDeepEqual(expected);
-        ClassicAssert.AreEqual(3, errors.Count);
+        ClassicAssert.AreEqual(4, errors.Count);
         ClassicAssert.AreEqual(6, errors[0].Location.GetLineSpan().StartLinePosition.Line);
         ClassicAssert.AreEqual("Table unknown not found", errors[1].Message);
         ClassicAssert.AreEqual(10, errors[1].Location.GetLineSpan().StartLinePosition.Line);
         ClassicAssert.AreEqual("Column 'table1.missing' does not exist", errors[2].Message);
         ClassicAssert.AreEqual(12, errors[2].Location.GetLineSpan().StartLinePosition.Line);
         ClassicAssert.AreEqual(3, errors[2].Location.GetLineSpan().StartLinePosition.Character);
+        ClassicAssert.AreEqual("Table table2 already exists", errors[3].Message);
+        ClassicAssert.AreEqual(24, errors[3].Location.GetLineSpan().StartLinePosition.Line);
     }
 }

@@ -286,7 +286,7 @@ public static class Parser
         from separator6 in Parse.WhiteSpace.Many()
         let columnDefinitions = statements.OfType<ColumnDefinition>()
         let constraints = statements.OfType<ConstraintDefinition>()
-        select new CreateTable([.. columnDefinitions], [.. constraints], table);
+        select new CreateTable([.. columnDefinitions], [.. constraints], table, ifNotExists.IsDefined);
 
     public static readonly Parser<AlterTable> AlterTable =
         from action in Parse.IgnoreCase("ALTER").Token()
