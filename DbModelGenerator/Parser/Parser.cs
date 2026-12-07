@@ -62,11 +62,13 @@ public static class Parser
         from table in Identifier
         select table;
 
+    // Inside parentheses, ',' separates the items (e.g. REFERENCES t (a, b)) and does not end the expression
     private static readonly Parser<string> Expression =
         from open in Parse.Char('(')
-        from e in ExpressionOrLiteral
+        from items in Parse.Ref(() => ExpressionOrLiteral)
+            .DelimitedBy(Parse.Char(',').Token())
         from close in Parse.Char(')')
-        select open + e + close;
+        select open + string.Join(", ", items) + close;
 
     private static readonly Parser<string> ExpressionOrLiteral =
         from attributes in Expression

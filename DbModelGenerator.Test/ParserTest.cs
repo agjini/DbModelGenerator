@@ -195,4 +195,21 @@ public class ParserTest
         ClassicAssert.AreEqual("name", renameColumn!.Column);
         ClassicAssert.AreEqual("bo_bo", renameColumn.NewName);
     }
+
+    [TestCase("REFERENCES data_group(model_id, code)")]
+    [TestCase("REFERENCES data_group (model_id, code)")]
+    [TestCase("REFERENCES data_group ( model_id ,code )")]
+    public void ShouldParseAlterTableWithCompositeForeignKey(string references)
+    {
+        var tested = Parser.Parser.AlterTable.Parse(
+            $"ALTER TABLE data_group_scope ADD CONSTRAINT data_group_scope_fkey FOREIGN KEY (model_id, data_group_code) {references}");
+        ClassicAssert.AreEqual("data_group_scope", tested.Table);
+        ClassicAssert.AreEqual(1, tested.DdlAlterTableStatements.Count);
+
+        var addConstraint = tested.DdlAlterTableStatements[0] as AddConstraint;
+        var foreignKey = addConstraint!.ConstraintDefinition.ColumnConstraint as ForeignKeyConstraint;
+
+        CollectionAssert.AreEqual(new[] { "data_group_code", "model_id" }, foreignKey!.Columns);
+        ClassicAssert.AreEqual("REFERENCES data_group (model_id, code)", foreignKey.Attributes);
+    }
 }
