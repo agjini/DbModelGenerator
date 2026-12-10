@@ -31,6 +31,8 @@ public static class Parser
         where i.ToUpperInvariant() != "PRIMARY"
               && i.ToUpperInvariant() != "UNIQUE"
               && i.ToUpperInvariant() != "CONSTRAINT"
+              && i.ToUpperInvariant() != "FOREIGN"
+              && i.ToUpperInvariant() != "CHECK"
               && i.ToUpperInvariant() != "TABLE"
               && i.ToUpperInvariant() != "COLUMN"
               && i.ToUpperInvariant() != "IF"
@@ -140,10 +142,18 @@ public static class Parser
         select new ForeignKeyConstraint(columns.ToImmutableSortedSet(StringComparer.InvariantCultureIgnoreCase),
             attributes.GetOrDefault() ?? "");
 
+    // The expression is parsed as a whole, so that its ',' and quoted strings do not end the constraint
+    private static readonly Parser<CheckConstraint> CheckConstraint =
+        from type in Parse.IgnoreCase("CHECK").Token()
+        from expression in Parse.Ref(() => ParenthesizedExpression)
+        from attributes in Attributes.Optional()
+        select new CheckConstraint(expression, attributes.GetOrDefault() ?? "");
+
     private static readonly Parser<ColumnConstraint> ColumnConstraint =
         from c in PrimaryKeyConstraint
             .Or<ColumnConstraint>(UniqueConstraint)
             .Or(ForeignKeyConstraint)
+            .Or(CheckConstraint)
         select c;
 
     private static readonly Parser<ConstraintDefinition> ConstraintDefinition =

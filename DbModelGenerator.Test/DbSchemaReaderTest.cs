@@ -658,4 +658,51 @@ public class DbSchemaReaderTest
         actual.Tables.ShouldDeepEqual(expected);
         ClassicAssert.IsEmpty(errors);
     }
+
+    [Test]
+    public void ShouldReadStatementsFollowingAnAddForeignKey()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts31");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("id", "int", false, false, true),
+            new Column("table2_id", "int", true, false, false),
+            new Column("name", "string", false, false, false)
+        ], ["id"]);
+        var table2 = new Table("table2", [
+            new Column("id", "int", false, false, true)
+        ], ["id"]);
+        var table3 = new Table("table3", [
+            new Column("id", "int", false, false, true),
+            new Column("code", "string", true, false, false)
+        ], ["id"]);
+
+        ImmutableList<Table> expected = [table1, table2, table3];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.IsEmpty(errors);
+    }
+
+    [Test]
+    public void ShouldReadCheckConstraints()
+    {
+        var testProjectDirectory = Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../");
+        var scriptsPath = Path.Combine(testProjectDirectory, "Scripts32");
+
+        var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
+
+        var table1 = new Table("table1", [
+            new Column("id", "int", false, false, true),
+            new Column("status", "string", false, false, false),
+            new Column("amount", "int", true, false, false),
+            new Column("name", "string", true, false, false),
+            new Column("code", "string", true, false, false)
+        ], ["id"]);
+
+        ImmutableList<Table> expected = [table1];
+        actual.Tables.ShouldDeepEqual(expected);
+        ClassicAssert.IsEmpty(errors);
+    }
 }

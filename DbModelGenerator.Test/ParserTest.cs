@@ -212,4 +212,29 @@ public class ParserTest
         CollectionAssert.AreEqual(new[] { "data_group_code", "model_id" }, foreignKey!.Columns);
         ClassicAssert.AreEqual("REFERENCES data_group (model_id, code)", foreignKey.Attributes);
     }
+
+    [Test]
+    public void ShouldParseAddCheckConstraint()
+    {
+        var alterTable = Parser.Parser.AlterTable.Parse(
+            "ALTER TABLE table1 ADD CONSTRAINT table1_check CHECK (status IN ('a', 'b') AND (amount > 0)) NOT VALID");
+
+        var addConstraint = (AddConstraint) alterTable.DdlAlterTableStatements.Single();
+        ClassicAssert.AreEqual("table1_check", addConstraint.ConstraintDefinition.Identifier.Get());
+        var check = (CheckConstraint) addConstraint.ConstraintDefinition.ColumnConstraint;
+        ClassicAssert.AreEqual("(status IN ('a', 'b') AND (amount > 0))", check.Expression);
+        ClassicAssert.AreEqual("NOT VALID", check.Attributes);
+        ClassicAssert.IsEmpty(check.Columns);
+    }
+
+    [Test]
+    public void ShouldParseAddUnnamedCheckConstraint()
+    {
+        var alterTable = Parser.Parser.AlterTable.Parse("ALTER TABLE table1 ADD CHECK (amount > 0)");
+
+        var addConstraint = (AddConstraint) alterTable.DdlAlterTableStatements.Single();
+        ClassicAssert.IsTrue(addConstraint.ConstraintDefinition.Identifier.IsEmpty);
+        var check = (CheckConstraint) addConstraint.ConstraintDefinition.ColumnConstraint;
+        ClassicAssert.AreEqual("(amount > 0)", check.Expression);
+    }
 }
