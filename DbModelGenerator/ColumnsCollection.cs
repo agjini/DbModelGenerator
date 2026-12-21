@@ -11,9 +11,12 @@ namespace DbModelGenerator;
 
 public sealed class ColumnsCollection
 {
+    private readonly ParameterType _jsonb;
+
     public ColumnsCollection(ImmutableList<ColumnDefinition> columnDefinitions,
-        ImmutableList<ConstraintDefinition> constraintDefinitions)
+        ImmutableList<ConstraintDefinition> constraintDefinitions, ParameterType jsonb)
     {
+        _jsonb = jsonb;
         Columns = [];
         Constraints = [];
 
@@ -70,7 +73,7 @@ public sealed class ColumnsCollection
 
     public void Add(ColumnDefinition columnDefinition)
     {
-        Columns.Add(columnDefinition.ToColumn());
+        Columns.Add(columnDefinition.ToColumn(_jsonb));
 
         if (InlinePrimaryKey.IsMatch(columnDefinition.Attributes))
         {
@@ -132,7 +135,7 @@ public sealed class ColumnsCollection
                 isAutoIncrementByType = a.Type.ToUpperInvariant().Equals("SERIAL") ||
                                         a.Type.ToUpperInvariant().Equals("BIGSERIAL");
 
-                type = ColumnParser.ParseType(a.Type);
+                type = ColumnParser.ParseType(a.Type, _jsonb);
                 break;
         }
 

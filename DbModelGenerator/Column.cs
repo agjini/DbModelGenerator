@@ -6,12 +6,7 @@ namespace DbModelGenerator;
 
 public static class ColumnParser
 {
-    private static ImmutableDictionary<string, ParameterType> _mappings =
-        ImmutableDictionary<string, ParameterType>.Empty;
-
-    public static void SetMappings(ImmutableDictionary<string, ParameterType> mappings) => _mappings = mappings;
-
-    public static string GetUsing(ImmutableList<Column> columns)
+    public static string GetUsing(ImmutableList<Column> columns, ParameterType jsonb)
     {
         var usings = ImmutableList.Create<string>();
         if (columns.Any(column => column.RequiresSystemUsing()))
@@ -29,9 +24,9 @@ public static class ColumnParser
             usings = usings.Add("using Pgvector;");
         }
 
-        if (columns.Any(column => column.RequiresUsingJson()))
+        if (columns.Any(column => column.RequiresUsingJson(jsonb)))
         {
-            usings = usings.Add($"using {GetLibrary("jsonb")!};");
+            usings = usings.Add($"using {jsonb.Library};");
         }
 
         return usings.Any() ? $"{string.Join("\n", usings)}\n" : string.Empty;
@@ -43,26 +38,23 @@ public static class ColumnParser
         return regex.IsMatch(dataType);
     }
 
-    public static string ParseType(string datatype)
+    public static string ParseType(string datatype, ParameterType jsonb)
     {
-        var type = ParseGenericType(datatype);
+        var type = ParseGenericType(datatype, jsonb);
 
         return !IsArrayType(datatype) ? type : $"ImmutableList<{type}>";
     }
 
-    private static string ParseGenericType(string datatype)
+    private static string ParseGenericType(string datatype, ParameterType jsonb)
     {
         var match = Regex.Match(datatype, @"(\w+).*(\[(?:\d)*\])*");
         var value = match.Groups[1].Value.ToLower();
 
-        var typeMapped = GetType(value);
-        if (typeMapped is not null)
-        {
-            return typeMapped;
-        }
-
         switch (value)
         {
+            case "jsonb":
+                return jsonb.Type;
+
             case "serial":
             case "int":
             case "integer":
@@ -114,23 +106,6 @@ public static class ColumnParser
                 return "string";
         }
     }
-
-    private static ParameterType? GetParameterType(string datatype)
-    {
-        return _mappings.TryGetValue(datatype, out var parameterType) ? parameterType : null;
-    }
-
-    public static string? GetType(string datatype)
-    {
-        var parameterType = GetParameterType(datatype);
-        return parameterType?.Type;
-    }
-
-    private static string? GetLibrary(string datatype)
-    {
-        var parameterType = GetParameterType(datatype);
-        return parameterType?.Library;
-    }
 }
 
 public sealed class Column
@@ -181,9 +156,9 @@ public sealed class Column
         return ElementType.Equals("Vector");
     }
 
-    public bool RequiresUsingJson()
+    public bool RequiresUsingJson(ParameterType jsonb)
     {
-        return ElementType.Equals(ColumnParser.GetType("jsonb"));
+        return ElementType.Equals(jsonb.Type);
     }
 
     public override string ToString()

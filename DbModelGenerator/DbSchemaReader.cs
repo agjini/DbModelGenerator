@@ -16,8 +16,9 @@ namespace DbModelGenerator;
 public static class DbSchemaReader
 {
     public static (Schema, ImmutableList<SqlParserException>) Read(string scriptDirectory,
-        IEnumerable<InputFile> allSqlFilesContent)
+        IEnumerable<InputFile> allSqlFilesContent, ParameterType? jsonb = null)
     {
+        var jsonbType = jsonb ?? ParameterType.DefaultJsonb;
         var tables =
             new SortedDictionary<string, ColumnsCollection>(StringComparer.InvariantCultureIgnoreCase);
 
@@ -35,7 +36,7 @@ public static class DbSchemaReader
                 // A statement that cannot be applied (unknown table or column, ...) is reported and skipped
                 try
                 {
-                    ApplyStatement(tables, ddlTableStatement);
+                    ApplyStatement(tables, ddlTableStatement, jsonbType);
                 }
                 catch (ArgumentException e)
                 {
@@ -50,7 +51,7 @@ public static class DbSchemaReader
     }
 
     private static void ApplyStatement(SortedDictionary<string, ColumnsCollection> tables,
-        DdlTableStatement ddlTableStatement)
+        DdlTableStatement ddlTableStatement, ParameterType jsonb)
     {
         switch (ddlTableStatement)
         {
@@ -65,7 +66,7 @@ public static class DbSchemaReader
                     throw new ArgumentException($"Table {a.Table} already exists");
                 }
 
-                tables.Add(a.Table, new ColumnsCollection(a.ColumnDefinitions, a.ConstraintDefinitions));
+                tables.Add(a.Table, new ColumnsCollection(a.ColumnDefinitions, a.ConstraintDefinitions, jsonb));
                 break;
             case AlterTable a:
                 if (!tables.TryGetValue(a.Table, out var table))

@@ -34,7 +34,7 @@ public sealed class TemplateGenerator
             var ns = $"{Path.GetFileName(projectInfo.ProjectName)}.Generated.Db.{scriptNamespace}";
 
             var content = GenerateClass(ns, table, parameters.Interfaces, parameters.PrimaryKeyAttribute,
-                parameters.AutoIncrementAttribute, parameters.Suffix);
+                parameters.AutoIncrementAttribute, parameters.Suffix, parameters.Jsonb);
 
             generatedFiles.Add($"{Path.Combine(generatedPath, $"{className}.cs")}", content);
         }
@@ -48,7 +48,8 @@ public sealed class TemplateGenerator
         ImmutableList<string> entityInterface,
         string? primaryKeyAttribute,
         string? autoIncrementAttribute,
-        string suffix)
+        string suffix,
+        ParameterType? jsonb = null)
     {
         var className = GetClassName(table, suffix);
 
@@ -58,7 +59,7 @@ public sealed class TemplateGenerator
         var autoIncrementAttributeClass = ParseClassName(autoIncrementAttribute);
         var contentBuilder = new StringBuilder();
 
-        contentBuilder.Append(ColumnParser.GetUsing(table.Columns));
+        contentBuilder.Append(ColumnParser.GetUsing(table.Columns, jsonb ?? ParameterType.DefaultJsonb));
 
         var hasPrimaryKeys = table.Columns
             .Any(c => table.IsPrimaryKey(c.Name));

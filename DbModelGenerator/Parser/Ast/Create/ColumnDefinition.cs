@@ -15,11 +15,11 @@ public sealed class ColumnDefinition : CreateTableStatement
     public string Type { get; }
     public string Attributes { get; }
 
-    public Column ToColumn()
+    public Column ToColumn(ParameterType jsonb)
     {
         var regex = new Regex(@"NOT\s+NULL", RegexOptions.IgnoreCase);
         var isNotNull = regex.IsMatch(Attributes);
-        return new Column(Identifier, ColumnParser.ParseType(Type), !isNotNull,
+        return new Column(Identifier, ColumnParser.ParseType(Type, jsonb), !isNotNull,
             Attributes.ToUpper().Contains("AUTO_INCREMENT"),
             Type.ToUpper() == "SERIAL" || Type.ToUpper() == "BIGSERIAL");
     }

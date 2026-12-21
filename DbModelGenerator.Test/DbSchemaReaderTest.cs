@@ -13,17 +13,6 @@ namespace DbModelGenerator.Test;
 [TestFixture]
 public class DbSchemaReaderTest
 {
-    [SetUp]
-    public void Setup()
-    {
-        ColumnParser.SetMappings(new Dictionary<string, ParameterType>
-                {
-                    { "jsonb", new ParameterType("JsonDocument", "System.Text.Json") },
-                    { "json", new ParameterType("Json", "System.Text.Json") }
-                }
-            .ToImmutableDictionary());
-    }
-
     private static ImmutableList<InputFile> GetDirectoryContent(string scriptDirectory)
     {
         var scriptNamespace = Path.GetFileName(scriptDirectory);
@@ -596,7 +585,7 @@ public class DbSchemaReaderTest
         var (actual, errors) = DbSchemaReader.Read(scriptsPath, GetDirectoryContent(scriptsPath));
 
         var table1 = new Table("table1", [
-            new Column("message", "Json", true, false, false)
+            new Column("message", "string", true, false, false)
         ], []);
 
         var table2 = new Table("table2", [

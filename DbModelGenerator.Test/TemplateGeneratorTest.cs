@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using NUnit.Framework;
 using NUnit.Framework.Legacy;
@@ -7,14 +6,6 @@ namespace DbModelGenerator.Test;
 
 public sealed class TemplateGeneratorTest
 {
-    [SetUp]
-    public void Setup()
-    {
-        ColumnParser.SetMappings(new Dictionary<string, ParameterType>
-                { { "jsonb", new ParameterType("JsonDocument", "System.Text.Json") } }
-            .ToImmutableDictionary());
-    }
-
     [Test]
     public void GenerateAClassForOneTable()
     {

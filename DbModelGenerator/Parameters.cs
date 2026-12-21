@@ -15,6 +15,8 @@ public sealed class ParameterType(
 {
     public string Type { get; } = type;
     public string Library { get; } = library;
+
+    public static readonly ParameterType DefaultJsonb = new("JsonDocument", "System.Text.Json");
 }
 
 public sealed class Parameters(
@@ -71,7 +73,7 @@ public sealed class Parameters(
 
     public ImmutableList<string> Ignores { get; } = ignores ?? [];
 
-    public ParameterType Jsonb { get; } = jsonb ?? new ParameterType("JsonDocument", "System.Text.Json");
+    public ParameterType Jsonb { get; } = jsonb ?? ParameterType.DefaultJsonb;
 
     public override string ToString()
     {
